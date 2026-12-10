@@ -156,6 +156,10 @@ function render(){
   const active=state.q||state.league!=='all'||CFG.selects.some(s=>state.sel[s.col]!=='all');
   document.getElementById('reset').classList.toggle('show',!!active);
 }
+// Tell the Salesforce embedIframe wrapper how tall we are so it can resize the iframe
+function postHeight(){ try{ const h=Math.ceil(document.documentElement.scrollHeight); if(window.parent!==window) window.parent.postMessage({type:'iframeHeight',height:h},'*'); }catch(e){} }
+window.addEventListener('load',postHeight); window.addEventListener('resize',postHeight);
+if(window.ResizeObserver) new ResizeObserver(postHeight).observe(document.body);
 load();
 </script>
 </body>

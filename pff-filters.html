@@ -43,7 +43,27 @@
     td.seasons { text-align:left; min-width:64px; max-width:170px; }
     .chip { display:inline-block; margin:1px 3px 1px 0; padding:1px 7px; border-radius:100px; background:rgba(26,106,255,.1); color:var(--blue); font-size:11px; font-weight:700; cursor:help; }
     td.lg { font-size:14px; padding-left:2px; padding-right:2px; }
-    @media (max-width:640px){ td.def span { -webkit-line-clamp:3; } }
+    tr.detail[hidden] { display:none; }
+    @media (max-width:760px){
+      .table-wrap { overflow-x:hidden; }
+      table, tbody { display:block; width:100%; }
+      thead { display:none; }
+      tr.data { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; padding:11px 14px; border-bottom:1px solid var(--border); }
+      tr.data td { display:block; border:none; padding:0; text-align:left; }
+      tr.data td.sticky { position:static; box-shadow:none; background:transparent; }
+      tr.data td.name { flex:0 0 100%; width:auto; max-width:none; min-width:0; font-size:14px; }
+      tr.data td.def { flex:0 0 100%; min-width:0; max-width:none; }
+      tr.data td.def span { -webkit-line-clamp:3; }
+      tr.data td.txt { max-width:none; }
+      tr.data td.lg { font-size:12px; margin-right:2px; }
+      tr.data td.lg::before { content:attr(data-l) ' '; font-size:10.5px; font-weight:700; color:var(--muted); }
+      tr.data td.seasons { flex:0 0 100%; max-width:none; min-width:0; }
+      tr.data td.seasons.none { display:none; }
+      tr.detail { display:block; } tr.detail[hidden] { display:none; } tr.detail td { display:block; }
+      tr.detail td .dwrap { position:static; }
+      tr.data:hover td, tr.data:hover td.sticky { background:transparent; }
+      tr.data:hover { background:#F8F9FB; }
+    }
     tr.detail td { text-align:left; background:var(--surface); font-size:13px; padding:12px 14px 14px; }
     tr.detail td .dwrap { position:sticky; left:14px; max-width:720px; white-space:normal; }
     tr.detail p { margin-bottom:6px; } tr.detail .lbl { font-size:10.5px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
@@ -144,8 +164,8 @@ function render(){
       else if(c.kind==='def') h+='<td class="def"><span>'+esc(v)+'</span></td>';
       else if(c.kind==='tag') h+='<td class="tag">'+(v?'<span>'+esc(v)+'</span>':'<span class="dash">–</span>')+'</td>';
       else h+='<td class="txt">'+(v?esc(v):'<span class="dash">–</span>')+'</td>'; });
-    LEAGUES.forEach(l=>{ const v=o[l]; h+='<td class="lg">'+(v==='✅'?'<span class="y" title="Available in '+l+'">✓</span>':v==='❌'?'<span class="n" title="Not available in '+l+'">✕</span>':'<span class="dash">–</span>')+'</td>'; });
-    const ys=YEARS.filter(y=>o[y]); h+='<td class="seasons">'+(ys.length?ys.map(y=>'<span class="chip" title="'+y+': '+esc(o[y])+'">'+y+'</span>').join(''):'<span class="dash">–</span>')+'</td>';
+    LEAGUES.forEach(l=>{ const v=o[l]; h+='<td class="lg" data-l="'+l+'">'+(v==='✅'?'<span class="y" title="Available in '+l+'">✓</span>':v==='❌'?'<span class="n" title="Not available in '+l+'">✕</span>':'<span class="dash">–</span>')+'</td>'; });
+    const ys=YEARS.filter(y=>o[y]); h+='<td class="seasons'+(ys.length?'':' none')+'">'+(ys.length?ys.map(y=>'<span class="chip" title="'+y+': '+esc(o[y])+'">'+y+'</span>').join(''):'<span class="dash">–</span>')+'</td>';
     h+='</tr>';
     const notes=YEARS.filter(y=>o[y]); 
     h+='<tr class="detail" hidden><td colspan="'+(CFG.cols.length+LEAGUES.length+1)+'"><div class="dwrap">'

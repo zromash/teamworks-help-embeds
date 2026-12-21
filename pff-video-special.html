@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PFF Video Special Field Reference</title>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --blue:#1A6AFF; --green:#009657; --bg:#fff; --surface:#F5F7FA; --surface-2:#EAECF0; --border:#DDE1E8; --text:#0A0A0A; --muted:#6B7280; --cross:#C5CAD3; --pill-bg:#F0F2F5; }
+    body { font-family:'Manrope',sans-serif; background:var(--bg); color:var(--text); padding:16px 16px 24px; font-size:14px; line-height:1.5; }
+    .controls { display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; margin-bottom:12px; }
+    .search { flex:1 1 260px; min-width:200px; border:1px solid var(--border); border-radius:8px; padding:9px 12px; font:inherit; font-size:13px; outline:none; }
+    .search:focus { border-color:var(--blue); box-shadow:0 0 0 3px rgba(26,106,255,.12); }
+    .group { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+    .group-label { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin-right:2px; }
+    .pill { padding:5px 13px; border-radius:100px; border:1px solid var(--border); background:var(--pill-bg); color:var(--muted); font:inherit; font-size:12px; font-weight:600; cursor:pointer; transition:all .12s; }
+    .pill:hover { border-color:#9CA3AF; color:var(--text); }
+    .pill.active { background:var(--blue); border-color:var(--blue); color:#fff; }
+    select { border:1px solid var(--border); border-radius:8px; padding:7px 10px; font:inherit; font-size:12px; font-weight:600; color:var(--text); background:#fff; max-width:200px; }
+    .reset { background:none; border:none; color:var(--blue); font:inherit; font-size:12px; font-weight:700; cursor:pointer; padding:4px 6px; display:none; }
+    .reset.show { display:inline; }
+    .count { font-size:12px; color:var(--muted); margin-bottom:10px; }
+    .count b { color:var(--text); }
+    .table-wrap { border:1px solid var(--border); border-radius:10px; overflow:auto; max-height:620px; }
+    table { border-collapse:separate; border-spacing:0; width:100%; min-width:900px; }
+    thead th { position:sticky; top:0; z-index:3; background:var(--surface); padding:10px 8px; font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); text-align:center; border-bottom:1px solid var(--border); white-space:nowrap; }
+    thead th.left { text-align:left; padding-left:14px; }
+    th.sticky, td.sticky { position:sticky; left:0; z-index:2; background:#fff; box-shadow:1px 0 0 var(--border); }
+    thead th.sticky { z-index:4; background:var(--surface); }
+    td { padding:9px 8px; border-bottom:1px solid var(--border); vertical-align:top; text-align:center; font-size:15px; }
+    tbody tr.data { cursor:pointer; }
+    tbody tr.data:hover td, tbody tr.data:hover td.sticky { background:#F8F9FB; }
+    td.name { text-align:left; padding-left:14px; font-size:13px; font-weight:700; min-width:250px; max-width:250px; word-break:break-word; }
+    td.name small { display:block; font-weight:500; font-size:11px; color:var(--muted); margin-top:1px; }
+    td.def { text-align:left; font-size:12.5px; color:#374151; min-width:300px; max-width:380px; }
+    td.def span { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+    td.txt { text-align:left; font-size:12px; color:#374151; white-space:nowrap; }
+    td.tag span { display:inline-block; font-size:11px; font-weight:700; padding:2px 8px; border-radius:100px; background:var(--pill-bg); color:#374151; white-space:nowrap; }
+    .y { color:var(--green); } .n { color:var(--cross); }
+    .note { display:inline-block; width:18px; height:18px; line-height:18px; border-radius:50%; background:rgba(26,106,255,.12); color:var(--blue); font-size:11px; font-weight:800; }
+    .dash { color:var(--cross); font-size:12px; }
+    tr.detail td { text-align:left; background:var(--surface); font-size:13px; padding:12px 14px 14px; }
+    tr.detail td .dwrap { position:sticky; left:14px; max-width:720px; white-space:normal; }
+    tr.detail p { margin-bottom:6px; } tr.detail .lbl { font-size:10.5px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+    tr.detail ul { margin:4px 0 0 18px; } tr.detail li { font-size:12.5px; margin-bottom:2px; }
+    .state { padding:40px 16px; text-align:center; color:var(--muted); font-size:13px; }
+    .hint { margin-top:10px; font-size:11.5px; color:var(--muted); }
+    ::-webkit-scrollbar { height:8px; width:8px; } ::-webkit-scrollbar-thumb { background:#C5CAD3; border-radius:4px; }
+  </style>
+</head>
+<body>
+  <div class="controls" id="controls"></div>
+  <div class="count" id="count" aria-live="polite"></div>
+  <div class="table-wrap"><div class="state" id="state">Loading…</div><table id="tbl" hidden><thead></thead><tbody></tbody></table></div>
+  <p class="hint">Click a row for the full definition and notes. Scroll sideways to see all seasons. Data updates automatically from the source sheet.</p>
+
+<script>
+const CFG = {"sheetId": "1WqHLCr7TDx7zm7Gif-GrH4b6InN2yArPFcozStQxoMQ", "tab": "Video Special", "nameCol": "API Name", "noun": "fields", "searchPlaceholder": "Search by API name or definition\u2026", "searchCols": ["API Name", "Definition"], "selects": [], "leagues": [], "cols": [{"col": "API Name", "label": "API name"}, {"col": "Definition", "label": "Definition", "kind": "def"}, {"col": "Sample Data", "label": "Sample data", "kind": "text"}], "detailExtra": [{"col": "Sample Data", "label": "Sample data"}, {"col": "Notes", "label": "Notes"}]};
+let LEAGUES = CFG.leagues || [];
+let YEARS = [];
+const URL_ = 'https://docs.google.com/spreadsheets/d/' + CFG.sheetId + '/gviz/tq?tqx=out:csv&headers=1&sheet=' + encodeURIComponent(CFG.tab);
+
+function parseCSV(t){ const rows=[]; let r=[],f='',q=false;
+  for(let i=0;i<t.length;i++){ const c=t[i];
+    if(q){ if(c==='"'){ if(t[i+1]==='"'){f+='"';i++;} else q=false; } else f+=c; }
+    else if(c==='"') q=true; else if(c===','){r.push(f);f='';}
+    else if(c==='\n'||c==='\r'){ if(c==='\r'&&t[i+1]==='\n')i++; r.push(f);f=''; rows.push(r); r=[]; }
+    else f+=c; }
+  if(f!==''||r.length){r.push(f);rows.push(r);} return rows; }
+const esc = s => String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+let DATA=[], state={q:'',league:'all',sel:{}};
+
+function load(){
+  fetch(URL_).then(r=>{ if(!r.ok) throw new Error(r.status); return r.text(); }).then(txt=>{
+    const rows=parseCSV(txt).filter(r=>r.some(c=>c.trim())); const head=rows.shift().map(h=>h.trim());
+    const ix={}; head.forEach((h,i)=>{ if(h && !(h in ix)) ix[h]=i; });
+    YEARS=head.filter((h,i)=>/^20\d\d$/.test(h) && head.indexOf(h)===i);
+    DATA=rows.map(r=>{ const o={}; Object.keys(ix).forEach(h=>o[h]=(r[ix[h]]||'').trim()); return o; })
+             .filter(o=>o[CFG.nameCol]);
+    init();
+  }).catch(e=>{ document.getElementById('state').textContent='Unable to load the latest data right now. Please refresh the page or try again shortly.'; console.error('PFF table load error',e); });
+}
+
+const vals=(o,col)=>(o[col]||'').split(';').map(s=>s.trim()).filter(Boolean);
+function uniq(col, within){ const s=new Set(); DATA.filter(within||(()=>true)).forEach(o=>vals(o,col).forEach(v=>s.add(v))); return [...s].sort(); }
+
+function init(){
+  const c=document.getElementById('controls');
+  let h='<input class="search" id="q" type="search" placeholder="'+esc(CFG.searchPlaceholder)+'" aria-label="Search">';
+  CFG.selects.forEach(s=>{ h+='<div class="group"><span class="group-label">'+esc(s.label)+'</span>'+(s.pills?'<span id="sel-'+s.col+'" class="group"></span>':'<select id="sel-'+s.col+'" aria-label="'+esc(s.label)+'"></select>')+'</div>'; });
+  if(LEAGUES.length) h+='<div class="group"><span class="group-label">League</span><button class="pill active" data-l="all">All</button>'+LEAGUES.map(l=>'<button class="pill" data-l="'+l+'">'+l+'</button>').join('')+'</div>';
+  h+='<button class="reset" id="reset">Reset filters</button>';
+  c.innerHTML=h;
+  CFG.selects.forEach(s=>{ state.sel[s.col]='all'; });
+  fillSelects();
+  document.getElementById('q').addEventListener('input',e=>{state.q=e.target.value.toLowerCase();render();});
+  c.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return;
+    if(b.dataset.l){ state.league=b.dataset.l; c.querySelectorAll('[data-l]').forEach(x=>x.classList.toggle('active',x===b)); render(); }
+    else if(b.dataset.col){ state.sel[b.dataset.col]=b.dataset.v; fillSelects(); render(); }
+    else if(b.id==='reset'){ state.q='';state.league='all'; CFG.selects.forEach(s=>state.sel[s.col]='all'); document.getElementById('q').value=''; c.querySelectorAll('[data-l]').forEach(x=>x.classList.toggle('active',x.dataset.l==='all')); fillSelects(); render(); } });
+  c.addEventListener('change',e=>{ const id=e.target.id; if(id&&id.indexOf('sel-')===0){ state.sel[id.slice(4)]=e.target.value; fillSelects(); render(); } });
+  buildHead();
+  document.getElementById('state').hidden=true; document.getElementById('tbl').hidden=false;
+  document.querySelector('#tbl tbody').addEventListener('click',e=>{ const tr=e.target.closest('tr.data'); if(!tr) return; const nx=tr.nextElementSibling; if(nx&&nx.classList.contains('detail')) nx.hidden=!nx.hidden; });
+  render();
+}
+
+function fillSelects(){
+  CFG.selects.forEach((s,i)=>{
+    const el=document.getElementById('sel-'+s.col);
+    // dependent: options narrowed by earlier selections
+    const within=o=>CFG.selects.slice(0,i).every(p=>state.sel[p.col]==='all'||vals(o,p.col).indexOf(state.sel[p.col])>=0);
+    const opts=uniq(s.col,within);
+    if(state.sel[s.col]!=='all' && opts.indexOf(state.sel[s.col])<0) state.sel[s.col]='all';
+    if(s.pills){ el.innerHTML='<button class="pill'+(state.sel[s.col]==='all'?' active':'')+'" data-col="'+s.col+'" data-v="all">All</button>'+opts.map(v=>'<button class="pill'+(state.sel[s.col]===v?' active':'')+'" data-col="'+s.col+'" data-v="'+esc(v)+'">'+esc(v)+'</button>').join(''); }
+    else { el.innerHTML='<option value="all">All</option>'+opts.map(v=>'<option value="'+esc(v)+'"'+(state.sel[s.col]===v?' selected':'')+'>'+esc(v)+'</option>').join(''); }
+  });
+}
+
+function buildHead(){
+  let h='<tr>';
+  CFG.cols.forEach((c,i)=>{ h+='<th class="'+(i===0?'left sticky':(c.kind==='text'||c.kind==='def'?'left':''))+'">'+esc(c.label)+'</th>'; });
+  LEAGUES.forEach(l=>h+='<th>'+l+'</th>'); YEARS.forEach(y=>h+='<th>'+y+'</th>');
+  document.querySelector('#tbl thead').innerHTML=h+'</tr>';
+}
+
+function match(o){
+  if(state.league!=='all' && o[state.league]!=='✅') return false;
+  for(const s of CFG.selects){ if(state.sel[s.col]!=='all' && vals(o,s.col).indexOf(state.sel[s.col])<0) return false; }
+  if(state.q){ const hay=CFG.searchCols.map(c=>o[c]).join(' ').toLowerCase(); if(hay.indexOf(state.q)<0) return false; }
+  return true;
+}
+
+function render(){
+  const rows=DATA.filter(match); let h='';
+  rows.forEach(o=>{
+    h+='<tr class="data">';
+    CFG.cols.forEach((c,i)=>{ const v=o[c.col]; 
+      if(i===0) h+='<td class="name sticky">'+esc(v)+(c.sub&&o[c.sub]?'<small>'+esc(o[c.sub])+'</small>':'')+'</td>';
+      else if(c.kind==='def') h+='<td class="def"><span>'+esc(v)+'</span></td>';
+      else if(c.kind==='tag') h+='<td class="tag">'+(v?'<span>'+esc(v)+'</span>':'<span class="dash">–</span>')+'</td>';
+      else h+='<td class="txt">'+(v?esc(v):'<span class="dash">–</span>')+'</td>'; });
+    LEAGUES.forEach(l=>{ const v=o[l]; h+='<td>'+(v==='✅'?'<span class="y" title="Available in '+l+'">✓</span>':v==='❌'?'<span class="n" title="Not available in '+l+'">✕</span>':'<span class="dash">–</span>')+'</td>'; });
+    YEARS.forEach(y=>{ const v=o[y]; h+='<td>'+(v?'<span class="note" title="'+esc(v)+'">i</span>':'<span class="dash">·</span>')+'</td>'; });
+    h+='</tr>';
+    const notes=YEARS.filter(y=>o[y]); 
+    h+='<tr class="detail" hidden><td colspan="'+(CFG.cols.length+LEAGUES.length+YEARS.length)+'"><div class="dwrap">'
+      +'<p><span class="lbl">Definition</span><br>'+(esc(o.Definition)||'No definition provided.')+'</p>'
+      +(CFG.detailExtra||[]).map(d=>o[d.col]?'<p><span class="lbl">'+esc(d.label)+'</span><br>'+esc(o[d.col])+'</p>':'').join('')
+      +(notes.length?'<p><span class="lbl">Season notes</span></p><ul>'+notes.map(y=>'<li><b>'+y+':</b> '+esc(o[y])+'</li>').join('')+'</ul>':'')
+      +'</div></td></tr>';
+  });
+  const tb=document.querySelector('#tbl tbody');
+  tb.innerHTML=h||'<tr><td colspan="99" class="state">No results match your filters.</td></tr>';
+  document.getElementById('count').innerHTML='Showing <b>'+rows.length+'</b> of '+DATA.length+' '+CFG.noun;
+  const active=state.q||state.league!=='all'||CFG.selects.some(s=>state.sel[s.col]!=='all');
+  document.getElementById('reset').classList.toggle('show',!!active);
+}
+// Tell the Salesforce embedIframe wrapper how tall we are so it can resize the iframe
+function postHeight(){ try{ const h=Math.ceil(document.documentElement.scrollHeight); if(window.parent!==window) window.parent.postMessage({type:'iframeHeight',height:h},'*'); }catch(e){} }
+window.addEventListener('load',postHeight); window.addEventListener('resize',postHeight);
+if(window.ResizeObserver) new ResizeObserver(postHeight).observe(document.body);
+load();
+</script>
+</body>
+</html>
